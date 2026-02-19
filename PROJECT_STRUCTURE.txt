@@ -1,0 +1,213 @@
+TrendScout AI - Project Structure
+===================================
+
+📁 Root
+├── 📄 README.md                 # Main documentation
+├── 📄 DEPLOYMENT.md             # Deployment guide
+├── 📄 ARCHITECTURE.md           # System architecture
+├── 📄 CHECKLIST.md              # Deployment checklist
+├── 📄 MIGRATION_SUMMARY.md      # Migration docs
+├── 🔧 test-services.sh          # Health check script
+├── 🚫 .gitignore                # Git ignore patterns
+│
+├── 🎨 client/                   # Frontend (Cloudflare Pages)
+│   ├── 📄 README.md
+│   ├── 📄 package.json          # Dependencies
+│   ├── 📄 vite.config.ts        # Vite config
+│   ├── 📄 wrangler.toml         # Cloudflare config
+│   ├── 🔒 .env.example
+│   └── 📁 src/
+│       ├── 📁 pages/            # React pages (7 pages)
+│       ├── 📁 components/       # UI components (shadcn/ui)
+│       ├── 📁 hooks/            # Custom React hooks
+│       ├── 📁 services/         # API client
+│       └── 📁 types/            # TypeScript types
+│
+├── 🔧 server/                   # Backend API (Railway.app)
+│   ├── 📄 README.md
+│   ├── 📄 requirements.txt      # Python dependencies (13 packages)
+│   ├── 📄 Procfile              # Render config
+│   ├── 📄 render.yaml           # Render settings
+│   ├── 🔒 .env.example
+│   └── 📁 app/
+│       ├── 📄 main.py           # FastAPI app
+│       ├── 📁 api/              # API endpoints
+│       │   ├── trends.py        # Trends API
+│       │   ├── profiles.py      # Profiles API
+│       │   └── competitors.py   # Competitors API
+│       ├── 📁 services/         # Business logic
+│       │   ├── collector.py     # Apify data collection
+│       │   ├── scorer.py        # UTS scoring
+│       │   ├── clustering.py    # Visual clustering
+│       │   ├── scheduler.py     # Auto-rescan
+│       │   ├── filter.py        # Data filtering
+│       │   ├── adapter.py       # Data transformation
+│       │   └── ml_client.py     # ✨ ML Service client (NEW!)
+│       ├── 📁 db/               # Database
+│       │   └── models.py        # SQLAlchemy models
+│       └── 📁 core/             # Configuration
+│           ├── config.py        # Settings
+│           └── database.py      # DB connection
+│
+└── 🤖 ml-service/               # ML Service (Railway.app) ✨ NEW!
+    ├── 📄 README.md
+    ├── 📄 requirements.txt      # ML dependencies (11 packages)
+    ├── 📄 Procfile              # Railway config
+    ├── 📄 railway.json          # Railway settings
+    ├── 🔒 .env.example
+    └── 📁 app/
+        ├── 📄 main.py           # FastAPI ML app
+        └── 📁 services/
+            ├── clip_service.py  # CLIP embeddings
+            └── ai_service.py    # Anthropic Claude
+
+Services Communication
+======================
+
+┌─────────────┐
+│   Browser   │
+│   (User)    │
+└──────┬──────┘
+       │ HTTPS
+       ▼
+┌─────────────┐
+│  Cloudflare │  Frontend (client/)
+│   Pages     │  React + TypeScript
+└──────┬──────┘  Port: 443
+       │ REST API
+       ▼
+┌─────────────┐     ┌──────────────┐
+│   Render    │────►│   Railway    │
+│   Backend   │     │  ML Service  │
+│   (server/) │     │(ml-service/) │
+└──────┬──────┘     └──────────────┘
+       │ SQL         PyTorch + CLIP
+       ▼             Anthropic Claude
+┌─────────────┐     Port: 8001
+│  Supabase   │
+│ PostgreSQL  │
+│  + pgvector │
+└─────────────┘
+
+Key Features
+============
+
+✅ Deep Scan - 6-layer UTS scoring
+✅ Visual Clustering - CLIP embeddings
+✅ Auto Rescan - Background scheduling
+✅ AI Scripts - Claude generation
+✅ Competitor Tracking
+✅ Real-time Search - DB caching
+
+Tech Stack
+==========
+
+Frontend:
+- Vite 7
+- React 19 + TypeScript
+- Tailwind CSS + shadcn/ui
+- React Router 7
+
+Backend:
+- FastAPI
+- PostgreSQL + pgvector
+- SQLAlchemy
+- Apify (TikTok scraping)
+- APScheduler
+
+ML Service:
+- PyTorch + Transformers
+- CLIP (OpenAI vit-base-patch32)
+- Anthropic Claude 3.5 Haiku
+- scikit-learn
+
+Deployment Platforms
+====================
+
+- Frontend: Cloudflare Pages (Free)
+- Backend: Railway.app ($7/month)
+- ML Service: Railway.app ($5/month)
+- Database: Supabase (Free)
+
+Total: ~$12/month (production)
+
+Documentation Files
+===================
+
+📄 README.md            - Project overview & quick start
+📄 DEPLOYMENT.md        - Full deployment guide (200+ lines)
+📄 ARCHITECTURE.md      - System architecture (400+ lines)
+📄 CHECKLIST.md         - Deployment checklist (300+ lines)
+📄 MIGRATION_SUMMARY.md - Migration documentation
+🔧 test-services.sh     - Health check script
+
+📄 client/README.md     - Frontend documentation
+📄 server/README.md     - Backend documentation
+📄 ml-service/README.md - ML Service documentation
+
+Quick Start Commands
+====================
+
+# 1. ML Service
+cd ml-service
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+python -m app.main  # Port 8001
+
+# 2. Backend
+cd server
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+python -m app.main  # Port 8000
+
+# 3. Frontend
+cd client
+npm install && npm run dev  # Port 5173
+
+# 4. Health Check
+./test-services.sh
+
+API Endpoints
+=============
+
+ML Service (8001):
+- GET  /                          Health check
+- POST /embeddings/text           Text → vector (512d)
+- POST /embeddings/image          Image → vector (512d)
+- POST /embeddings/batch-images   Batch processing
+- POST /ai/trend-summary          AI summary
+
+Backend (8000):
+- GET  /                          Health check
+- POST /api/trends/search         Search trends
+- GET  /api/trends/results        Get cached results
+- GET  /api/profiles/{username}   Profile analysis
+- GET  /api/profiles/{username}/spy  Spy mode
+
+Environment Variables
+=====================
+
+ml-service/.env:
+- ANTHROPIC_API_KEY
+- PORT=8001
+
+server/.env:
+- DATABASE_URL
+- APIFY_API_TOKEN
+- ML_SERVICE_URL
+- SECRET_KEY
+
+client/.env:
+- VITE_API_URL
+
+Production URLs
+===============
+
+Frontend:  https://your-app.pages.dev
+Backend:   https://your-backend.onrailway.app
+ML Service: https://your-ml.railway.app
+Database:  postgresql://...
+
+Status: ✅ READY FOR DEPLOYMENT
+Version: 1.0.0
+Last Updated: 2026-01-20

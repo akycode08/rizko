@@ -1,0 +1,67 @@
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+nul
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# Environment variables
+.env
+server/.env
+client/.env
+ml-service/.env
+
+# Python
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+
+# Server (Backend)
+server/venv/
+server/env/
+server/dist/
+server/build/
+server/uploads/
+
+# Client (Frontend)
+client/node_modules/
+client/dist/
+client/build/
+client/.vite/
+client/.next/
+client/coverage/
+
+# ML Service
+ml-service/venv/
+ml-service/env/
+ml-service/.cache/
+ml-service/models/
+
+# Backend folder (duplicate)
+backend/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+API_REVIEW_ROADMAP.md
+
+# Claude AI skills (local context)
+.claude/

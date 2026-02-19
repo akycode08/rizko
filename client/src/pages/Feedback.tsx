@@ -1,0 +1,246 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MessageSquare, Send, Star, Lightbulb, Bug, Heart, Loader2, CheckCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiClient } from '@/services/api';
+import type { TFunction } from 'i18next';
+
+type FeedbackType = 'idea' | 'bug' | 'love' | 'other';
+
+interface FeedbackOption {
+  type: FeedbackType;
+  icon: typeof Lightbulb;
+  label: string;
+  description: string;
+  color: string;
+}
+
+const getFeedbackOptions = (t: TFunction): FeedbackOption[] => [
+  {
+    type: 'idea',
+    icon: Lightbulb,
+    label: t('typeSelection.idea.label'),
+    description: t('typeSelection.idea.description'),
+    color: 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20',
+  },
+  {
+    type: 'bug',
+    icon: Bug,
+    label: t('typeSelection.bug.label'),
+    description: t('typeSelection.bug.description'),
+    color: 'text-red-500 bg-red-500/10 border-red-500/20',
+  },
+  {
+    type: 'love',
+    icon: Heart,
+    label: t('typeSelection.love.label'),
+    description: t('typeSelection.love.description'),
+    color: 'text-pink-500 bg-pink-500/10 border-pink-500/20',
+  },
+  {
+    type: 'other',
+    icon: MessageSquare,
+    label: t('typeSelection.other.label'),
+    description: t('typeSelection.other.description'),
+    color: 'text-blue-500 bg-blue-500/10 border-blue-500/20',
+  },
+];
+
+export function Feedback() {
+  useAuth(); // Ensure user is authenticated context is available
+  const { t } = useTranslation('feedback');
+  const [selectedType, setSelectedType] = useState<FeedbackType | null>(null);
+  const [message, setMessage] = useState('');
+  const [rating, setRating] = useState(0);
+  const [hoveredRating, setHoveredRating] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const feedbackOptions = getFeedbackOptions(t);
+
+  const handleSubmit = async () => {
+    if (!selectedType || !message.trim()) {
+      toast.error(t('toast.validationRequired'));
+      return;
+    }
+
+    if (message.trim().length < 10) {
+      toast.error(t('toast.validationMinLength'));
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await apiClient.post('/feedback/', {
+        feedback_type: selectedType,
+        message: message.trim(),
+        rating: rating || null,
+      });
+
+      setIsSubmitted(true);
+      toast.success(t('toast.success'));
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.detail || t('toast.error');
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const resetForm = () => {
+    setSelectedType(null);
+    setMessage('');
+    setRating(0);
+    setIsSubmitted(false);
+  };
+
+  if (isSubmitted) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col items-center justify-center min-h-[60vh]">
+          <Card className="p-8 max-w-md text-center">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/10 flex items-center justify-center">
+              <CheckCircle className="h-8 w-8 text-green-500" />
+            </div>
+            <h2 className="text-2xl font-bold mb-2">{t('success.title')}</h2>
+            <p className="text-muted-foreground mb-6">
+              {t('success.description')}
+            </p>
+            <Button onClick={resetForm}>
+              {t('success.sendMore')}
+            </Button>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-2xl mx-auto">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+          <MessageSquare className="h-7 w-7" />
+          {t('title')}
+        </h1>
+        <p className="text-muted-foreground">
+          {t('subtitle')}
+        </p>
+      </div>
+
+      {/* Feedback Type Selection */}
+      <Card className="p-6">
+        <h3 className="font-semibold mb-4">{t('typeSelection.title')}</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {feedbackOptions.map((option) => {
+            const Icon = option.icon;
+            const isSelected = selectedType === option.type;
+
+            return (
+              <button
+                key={option.type}
+                onClick={() => setSelectedType(option.type)}
+                className={cn(
+                  'p-4 rounded-lg border-2 transition-all text-center',
+                  isSelected
+                    ? option.color + ' border-current'
+                    : 'border-border hover:border-muted-foreground/50'
+                )}
+              >
+                <Icon className={cn('h-6 w-6 mx-auto mb-2', isSelected ? '' : 'text-muted-foreground')} />
+                <p className="font-medium text-sm">{option.label}</p>
+                <p className="text-xs text-muted-foreground mt-1">{option.description}</p>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Message Input */}
+      <Card className="p-6">
+        <h3 className="font-semibold mb-4">{t('message.title')}</h3>
+        <Textarea
+          placeholder={
+            selectedType === 'idea'
+              ? t('message.placeholders.idea')
+              : selectedType === 'bug'
+              ? t('message.placeholders.bug')
+              : selectedType === 'love'
+              ? t('message.placeholders.love')
+              : t('message.placeholders.other')
+          }
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          className="min-h-[150px] resize-none"
+        />
+        <p className="text-xs text-muted-foreground mt-2">
+          {t('message.charCount', { count: message.length })}
+        </p>
+      </Card>
+
+      {/* Rating */}
+      <Card className="p-6">
+        <h3 className="font-semibold mb-4">{t('rating.title')}</h3>
+        <div className="flex items-center gap-2">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              onMouseEnter={() => setHoveredRating(star)}
+              onMouseLeave={() => setHoveredRating(0)}
+              onClick={() => setRating(star)}
+              className="transition-transform hover:scale-110"
+            >
+              <Star
+                className={cn(
+                  'h-8 w-8 transition-colors',
+                  (hoveredRating || rating) >= star
+                    ? 'text-yellow-500 fill-yellow-500'
+                    : 'text-muted-foreground'
+                )}
+              />
+            </button>
+          ))}
+          {rating > 0 && (
+            <span className="ml-3 text-sm text-muted-foreground">
+              {t(`rating.labels.${rating}`)}
+            </span>
+          )}
+        </div>
+      </Card>
+
+      {/* Submit Button */}
+      <Button
+        onClick={handleSubmit}
+        disabled={!selectedType || !message.trim() || isSubmitting}
+        className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+        size="lg"
+      >
+        {isSubmitting ? (
+          <>
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            {t('submit.sending')}
+          </>
+        ) : (
+          <>
+            <Send className="h-4 w-4 mr-2" />
+            {t('submit.button')}
+          </>
+        )}
+      </Button>
+
+      {/* Contact Info */}
+      <p className="text-center text-sm text-muted-foreground">
+        {t('contactEmail')}{' '}
+        <a href="mailto:feedback@rizko.ai" className="text-purple-500 hover:underline">
+          feedback@rizko.ai
+        </a>
+      </p>
+    </div>
+  );
+}
